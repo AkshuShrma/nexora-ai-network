@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXORA AI NETWORK</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#131c31;--line:#293650;--text:#eef3ff;--muted:#a8b5cc;--accent:#79b8ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#17294a,#0b1020 55%);color:var(--text);font:16px system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px 18px 60px}.brand{letter-spacing:.18em;color:var(--accent);font-size:12px;font-weight:700}
+h1{font-size:clamp(30px,6vw,48px);margin:8px 0}p{color:var(--muted);line-height:1.55}
+.panel{background:rgba(19,28,49,.94);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:20px}
+textarea,input{width:100%;background:#0b1325;border:1px solid var(--line);border-radius:10px;padding:13px;color:var(--text);font:inherit}
+textarea{min-height:115px;resize:vertical}.agents{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:14px 0}
+label.choice{display:flex;gap:8px;align-items:center;background:#0b1325;padding:11px;border:1px solid var(--line);border-radius:10px;color:var(--text)}
+input[type=checkbox]{width:auto;accent-color:#79b8ff}
+button{background:var(--accent);color:#071225;border:0;border-radius:10px;padding:13px 18px;font-weight:750;font-size:15px;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}.hint{font-size:13px}.status{margin-left:10px;color:var(--muted);font-size:13px}
+.result{white-space:pre-wrap;background:#0b1325;border:1px solid var(--line);padding:14px;border-radius:12px;margin-top:12px;line-height:1.5;overflow-wrap:anywhere}
+.agent{border-top:1px solid var(--line);padding:12px 0}.agent h3{margin:0 0 7px;font-size:16px}.pill{font-size:11px;color:#a8d4ff;border:1px solid #35577d;border-radius:20px;padding:3px 8px}
+footer{margin-top:25px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body><main>
+<div class="brand">NEXORA / INTELLIGENCE SYSTEMS</div>
+<h1>AI NETWORK</h1>
+<p>One task. Multiple specialist workers. One coordinated result.</p>
+<section class="panel">
+<h2>Start a task</h2>
+<textarea id="task" placeholder="Example: Create a simple launch plan for a Hindi educational YouTube channel."></textarea>
+<div class="agents">
+<label class="choice"><input type="checkbox" value="research" checked> Research</label>
+<label class="choice"><input type="checkbox" value="coding" checked> Coding</label>
+<label class="choice"><input type="checkbox" value="creative" checked> Creative</label>
+<label class="choice"><input type="checkbox" value="analysis" checked> Analysis</label>
+</div>
+<button id="run">Run NEXORA</button><span class="status" id="status">Demo mode · no external AI connected</span>
+<div id="output" aria-live="polite"></div>
+</section>
+<footer>Prototype v0.1 · Demo workers use templates, not live model APIs. Do not enter passwords, private keys, or sensitive personal information.</footer>
+</main>
+<script>
+const run=document.getElementById('run'),statusEl=document.getElementById('status'),out=document.getElementById('output');
+run.addEventListener('click',async()=>{
+ const task=document.getElementById('task').value.trim();
+ const agents=[...document.querySelectorAll('input[type=checkbox]:checked')].map(x=>x.value);
+ if(task.length<3){statusEl.textContent='Please enter a task (at least 3 characters).';return}
+ if(!agents.length){statusEl.textContent='Select at least one agent.';return}
+ run.disabled=true;statusEl.textContent='Agents are working…';out.innerHTML='';
+ try{
+  const res=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task,agents})});
+  const data=await res.json();if(!res.ok)throw new Error(data.detail||'Request failed');
+  const heading=document.createElement('h3');heading.textContent='Coordinated result · '+data.run_id;out.appendChild(heading);
+  const note=document.createElement('p');note.textContent=data.verification;out.appendChild(note);
+  data.results.forEach(item=>{
+   const card=document.createElement('div');card.className='agent';
+   const h=document.createElement('h3');h.textContent=item.agent+' ';
+   const pill=document.createElement('span');pill.className='pill';pill.textContent=item.status;h.appendChild(pill);
+   const body=document.createElement('div');body.className='result';body.textContent=item.output;
+   card.append(h,body);out.appendChild(card);
+  });
+  statusEl.textContent='Completed · demo mode';
+ }catch(e){statusEl.textContent='Error: '+e.message}
+ finally{run.disabled=false}
+});
+</script></body></html>
